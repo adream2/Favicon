@@ -4,6 +4,14 @@
 
 favicon.im 本身是托管服务、不开源。本项目补齐三件事：**直接返回图片二进制**（不是 JSON URL 或 302）、**完整的源站图标发现链**、**与 favicon.im 一致的三种失败模式**。MIT 许可，零运行时依赖。
 
+## 前端页面
+
+根路径 `/` 是一个开箱即用的演示页（类似 favicon.im）：输入域名实时预览、尺寸切换、示例域名、API 参数表、HTML/cURL/JS 代码示例和一键复制。页面用纯 HTML/CSS/JS 写成，无外部依赖，随 Worker 一起部署。
+
+- 页面文件：`public/index.html`、`public/favicon.svg`
+- 由 Workers Static Assets 托管：`wrangler.jsonc` 中的 `assets.directory`，`/` 命中页面，其余路径走 Worker API
+- 预览图用相对路径 `/{domain}?size=N`，部署到任意域名都无需改代码
+
 ## 特性
 
 - 路径式接口：`/{domain}`，与 favicon.im 完全一致
@@ -119,6 +127,11 @@ src/
   validate.ts   域名与 URL 安全校验
   utils.ts      图片识别、占位图、响应工具
   types.ts      类型定义
+public/
+  index.html    前端演示页
+  favicon.svg   站点图标
+test/
+  worker.test.mjs  逻辑测试（mock 出站请求）
 ```
 
 ## 测试

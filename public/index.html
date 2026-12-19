@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Favicon — 任意网站的图标，一条 URL 搞定</title>
+<meta name="description" content="基于 Cloudflare Workers 的开源 favicon 服务。输入域名，直接返回图片，无需 API Key。">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --text: #1f2329;
+    --muted: #646a73;
+    --line: #e5e6eb;
+    --brand: #2563eb;
+    --brand-dark: #1d4ed8;
+    --code-bg: #1e2229;
+    --radius: 14px;
+    --shadow: 0 6px 24px rgba(31, 35, 41, .07);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--brand); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+  .logo-mark {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: var(--brand); color: #fff;
+    display: grid; place-items: center;
+    font-size: 15px; font-weight: 800;
+  }
+  .nav-links { display: flex; gap: 20px; font-size: 14px; }
+  .nav-links a { color: var(--muted); }
+  .nav-links a:hover { color: var(--brand); text-decoration: none; }
+
+  .hero { text-align: center; padding: 64px 0 40px; }
+  .hero h1 { font-size: 38px; letter-spacing: -.5px; margin: 0 0 12px; }
+  .hero p { color: var(--muted); font-size: 16px; margin: 0 auto 32px; max-width: 560px; }
+  .badge {
+    display: inline-block; font-size: 12px; color: var(--brand);
+    background: #eaf1ff; border-radius: 20px; padding: 4px 12px;
+    margin-bottom: 18px;
+  }
+
+  .try {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 28px; text-align: left;
+  }
+  .try-label { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .input-row { display: flex; gap: 10px; }
+  .input-row input {
+    flex: 1; min-width: 0; height: 46px;
+    border: 1px solid var(--line); border-radius: 9px;
+    padding: 0 14px; font-size: 15px; outline: none;
+    transition: border-color .15s;
+  }
+  .input-row input:focus { border-color: var(--brand); }
+  .btn {
+    height: 46px; padding: 0 20px; border: 0; border-radius: 9px;
+    background: var(--brand); color: #fff; font-size: 15px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { background: var(--brand-dark); }
+  .btn.ghost { background: #f2f3f5; color: var(--text); }
+  .btn.ghost:hover { background: #e9eaec; }
+
+  .preview {
+    margin-top: 22px; display: flex; align-items: center; gap: 18px;
+    padding: 18px; border: 1px dashed var(--line); border-radius: 10px;
+    background: #fafbfc;
+  }
+  .preview img {
+    width: 64px; height: 64px; object-fit: contain; flex: none;
+    border-radius: 10px; background: #fff; border: 1px solid var(--line);
+  }
+  .preview-meta { min-width: 0; }
+  .preview-meta .url {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 13px; word-break: break-all; color: var(--text);
+  }
+  .preview-meta .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .sizes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .sizes button {
+    border: 1px solid var(--line); background: #fff; color: var(--muted);
+    border-radius: 6px; padding: 3px 10px; font-size: 12px; cursor: pointer;
+  }
+  .sizes button.active { border-color: var(--brand); color: var(--brand); background: #eaf1ff; }
+
+  .examples { margin-top: 16px; font-size: 13px; color: var(--muted); }
+  .examples button {
+    border: 0; background: #f2f3f5; color: var(--muted);
+    border-radius: 6px; padding: 3px 10px; margin: 0 6px 6px 0;
+    font-size: 12px; cursor: pointer;
+  }
+  .examples button:hover { color: var(--brand); }
+
+  section { padding: 44px 0; }
+  section h2 { font-size: 24px; margin: 0 0 8px; }
+  section .sub { color: var(--muted); margin: 0 0 24px; }
+
+  .features { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .feature {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 11px; padding: 18px 20px;
+  }
+  .feature h3 { margin: 0 0 6px; font-size: 15px; }
+  .feature p { margin: 0; color: var(--muted); font-size: 13px; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 11px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  td code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
+  tr:last-child td { border-bottom: 0; }
+
+  .code-block { position: relative; margin-top: 18px; }
+  .code-head {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--code-bg); color: #c9d1d9;
+    padding: 8px 14px; border-radius: 9px 9px 0 0;
+    font-size: 12px;
+  }
+  .code-head button {
+    border: 0; background: rgba(255,255,255,.1); color: #c9d1d9;
+    border-radius: 5px; padding: 3px 9px; font-size: 11px; cursor: pointer;
+  }
+  pre {
+    margin: 0; background: var(--code-bg); color: #e6edf3;
+    padding: 16px; overflow-x: auto; border-radius: 0 0 9px 9px;
+    font-size: 13px; line-height: 1.6;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  .tok { color: #79c0ff; }
+
+  .note {
+    background: #fff8e6; border: 1px solid #ffe0a3;
+    border-radius: 10px; padding: 14px 18px; font-size: 13px; color: #7a5b00;
+    margin-top: 18px;
+  }
+
+  footer {
+    border-top: 1px solid var(--line); background: var(--surface);
+    padding: 28px 0; text-align: center; color: var(--muted); font-size: 13px;
+  }
+  @media (max-width: 640px) {
+    .hero { padding: 40px 0 28px; }
+    .hero h1 { font-size: 28px; }
+    .features { grid-template-columns: 1fr; }
+    .input-row { flex-direction: column; }
+    .btn { width: 100%; }
+    .preview { flex-direction: column; align-items: flex-start; }
+    .nav-links a:first-child { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <div class="logo"><span class="logo-mark">F</span> Favicon</div>
+    <div class="nav-links">
+      <a href="#api">API 文档</a>
+      <a href="https://github.com/adream2/Favicon" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <span class="badge">Cloudflare Workers · 开源 · 免费</span>
+    <h1>任意网站的图标，一条 URL 搞定</h1>
+    <p>输入域名，直接返回图片二进制。无需 Key、无需注册，部署在你自己的 Cloudflare 上。</p>
+
+    <div class="try">
+      <div class="try-label">试试看</div>
+      <div class="input-row">
+        <input id="domain" type="text" placeholder="输入域名，例如 github.com" autocomplete="off" spellcheck="false">
+        <button class="btn" id="go">获取图标</button>
+      </div>
+      <div class="preview">
+        <img id="favicon" alt="图标预览" src="">
+        <div class="preview-meta">
+          <div class="url" id="preview-url">等待输入…</div>
+          <div class="hint" id="preview-hint">图片由同源 Worker 直接返回</div>
+          <div class="sizes" id="sizes">
+            <button data-size="16">16</button>
+            <button data-size="32">32</button>
+            <button data-size="64" class="active">64</button>
+            <button data-size="128">128</button>
+            <button data-size="256">256</button>
+          </div>
+        </div>
+      </div>
+      <div class="examples">
+        快速示例：
+        <button data-domain="github.com">github.com</button>
+        <button data-domain="google.com">google.com</button>
+        <button data-domain="wikipedia.org">wikipedia.org</button>
+        <button data-domain="bilibili.com">bilibili.com</button>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <h2>为什么用它</h2>
+    <p class="sub">不只是 <code>域名/favicon.ico</code>，而是一整套发现与回退机制。</p>
+    <div class="features">
+      <div class="feature">
+        <h3>多源发现</h3>
+        <p>解析 HTML 的 link 标签、Web Manifest、Apple Touch Icon，再回退到常见路径与公共图标服务。</p>
+      </div>
+      <div class="feature">
+        <h3>直接出图</h3>
+        <p>返回图片二进制，能直接放进 <code>&lt;img&gt;</code>。同时支持 data URI 内嵌 SVG 的源站。</p>
+      </div>
+      <div class="feature">
+        <h3>三种失败模式</h3>
+        <p>找不到图标时返回占位图、404 或 302 到你指定的备用图，前端无需额外逻辑。</p>
+      </div>
+      <div class="feature">
+        <h3>边缘缓存</h3>
+        <p>浏览器、Cloudflare Cache API 与可选 KV 三层缓存，成功结果缓存 7 天。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="api">
+    <h2>API 用法</h2>
+    <p class="sub">把域名拼在根路径后面即可，浏览器和 curl 都能直接用。</p>
+    <div class="card">
+      <div class="code-block" style="margin-top:0">
+        <div class="code-head"><span>GET</span><button data-copy="/{domain}?larger=true">复制</button></div>
+        <pre><span class="tok">/</span>{domain}?larger=true</pre>
+      </div>
+      <table>
+        <thead><tr><th>参数</th><th>位置</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>{domain}</code></td><td>路径，必填</td><td>裸域名，不带协议。也支持 <code>?domain=</code></td></tr>
+          <tr><td><code>larger</code></td><td>查询</td><td><code>true</code> 时用大尺寸（最高 256px）</td></tr>
+          <tr><td><code>size</code></td><td>查询</td><td>指定目标尺寸，默认 64</td></tr>
+          <tr><td><code>default-avatar</code></td><td>查询</td><td>找不到时 302 到该 URL，需 URL 编码</td></tr>
+          <tr><td><code>throw-error-on-404</code></td><td>查询</td><td><code>true</code> 时找不到返回 404</td></tr>
+          <tr><td><code>format=json</code></td><td>查询</td><td>返回元数据 JSON，不返回图片</td></tr>
+          <tr><td><code>b64=true</code></td><td>查询</td><td>返回含 <code>base64</code> 字段的 JSON</td></tr>
+          <tr><td><code>nocache=true</code></td><td>查询</td><td>跳过缓存强制刷新</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="code-block">
+      <div class="code-head"><span>HTML</span><button data-copy='&lt;img src="https://你的域名/github.com?larger=true" alt="GitHub" loading="lazy"&gt;'>复制</button></div>
+      <pre>&lt;img src=<span class="tok">"https://你的域名/github.com?larger=true"</span> alt=<span class="tok">"GitHub"</span> loading=<span class="tok">"lazy"</span>&gt;</pre>
+    </div>
+    <div class="code-block">
+      <div class="code-head"><span>cURL</span><button data-copy="curl -o github.png 'https://你的域名/github.com?larger=true'">复制</button></div>
+      <pre>curl -o github.png <span class="tok">'https://你的域名/github.com?larger=true'</span></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-head"><span>JavaScript</span><button data-copy="const img = new Image(); img.src = `https://你的域名/${domain}?larger=true`;">复制</button></div>
+      <pre>const img = new Image();
+img.src = <span class="tok">`https://你的域名/${domain}?larger=true`</span>;</pre>
+    </div>
+
+    <div class="note">
+      响应头 <code>X-Favicon-Source</code> 标明图标来源（html / manifest / google / placeholder 等），<code>X-Favicon-Url</code> 给出原始图标地址，方便调试与统计。全部响应带 CORS 头。
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    开源项目 · MIT 许可 ·
+    <a href="https://github.com/adream2/Favicon" target="_blank" rel="noopener">github.com/adream2/Favicon</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var input = document.getElementById('domain');
+  var img = document.getElementById('favicon');
+  var urlEl = document.getElementById('preview-url');
+  var hintEl = document.getElementById('preview-hint');
+  var size = 64;
+  var timer = null;
+
+  function cleanDomain(raw) {
+    var d = (raw || '').trim().toLowerCase();
+    d = d.replace(/^[a-z][a-z0-9+.-]*:\/\//, '');
+    d = d.split(/[/?#]/)[0];
+    return /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d) ? d : null;
+  }
+
+  function render() {
+    var domain = cleanDomain(input.value);
+    if (!domain) {
+      img.removeAttribute('src');
+      urlEl.textContent = '等待输入有效的域名…';
+      hintEl.textContent = '例如 github.com，不要带 https://';
+      return;
+    }
+    var path = '/' + domain + '?size=' + size;
+    img.src = path;
+    img.onerror = function () {
+      hintEl.textContent = '图标加载失败，可能是网络或源站限制';
+    };
+    img.onload = function () {
+      hintEl.textContent = '图片由同源 Worker 直接返回 · ' + size + 'px 目标尺寸';
+    };
+    urlEl.textContent = path;
+  }
+
+  function debounce(fn, ms) {
+    return function () {
+      clearTimeout(timer);
+      timer = setTimeout(fn, ms);
+    };
+  }
+
+  input.addEventListener('input', debounce(render, 350));
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { clearTimeout(timer); render(); }
+  });
+  document.getElementById('go').addEventListener('click', function () {
+    clearTimeout(timer); render();
+  });
+
+  document.querySelectorAll('.examples button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      input.value = btn.getAttribute('data-domain');
+      clearTimeout(timer); render();
+    });
+  });
+
+  document.querySelectorAll('#sizes button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('#sizes button').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      size = parseInt(btn.getAttribute('data-size'), 10);
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          var old = btn.textContent;
+          btn.textContent = '已复制';
+          setTimeout(function () { btn.textContent = old; }, 1400);
+        });
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -6,6 +6,11 @@
   "observability": {
     "enabled": true
   },
+  // 静态页面由 Workers Static Assets 托管：/ 返回前端页面，其余路径走 Worker API
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
   "vars": {
     "CACHE_TTL_SUCCESS": "604800",
     "CACHE_TTL_PLACEHOLDER": "3600",

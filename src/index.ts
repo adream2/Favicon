@@ -150,6 +150,13 @@ export default {
     if (url.pathname === '/health') {
       return json({ status: 'ok' }, 200, env);
     }
+    // 浏览器自动请求 /favicon.ico 时不要把它当成域名去抓取
+    if (url.pathname === '/favicon.ico') {
+      return new Response(placeholderSvg('f'), {
+        status: 200,
+        headers: { 'Content-Type': 'image/svg+xml', ...corsHeaders(env) },
+      });
+    }
 
     const opts = parseOptions(url, env);
     if (!opts) {
