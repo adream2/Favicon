@@ -40,7 +40,7 @@ GET /{domain}?larger=true&default-avatar={url}&throw-error-on-404=true
 
 | 参数 | 位置 | 说明 |
 | --- | --- | --- |
-| `{domain}` | 路径，必填 | 裸域名，不带协议。也支持 `?domain=` / `?url=` |
+| `{domain}` | 路径，必填 | 带不带协议都行：`github.com`、`https://github.com`、`http://github.com`、`//github.com` 等价；也接受带路径/查询的完整 URL，协议一律自动剥离。也支持 `?domain=` / `?url=` |
 | `larger` | 查询 | `true` 时目标尺寸 256px，默认 64px |
 | `size` / `/{domain}/{size}` | 查询/路径 | 自定义目标尺寸，默认 64（larger 时 256） |
 | `default-avatar` | 查询 | 找不到图标时 302 到该 URL，需 URL 编码；仅允许公网 http(s) |

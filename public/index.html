@@ -196,7 +196,7 @@
     <div class="try">
       <div class="try-label">试试看</div>
       <div class="input-row">
-        <input id="domain" type="text" placeholder="输入域名，例如 github.com" autocomplete="off" spellcheck="false">
+        <input id="domain" type="text" placeholder="github.com 或 https://github.com" autocomplete="off" spellcheck="false">
         <button class="btn" id="go">获取图标</button>
       </div>
       <div class="preview">
@@ -257,7 +257,7 @@
       <table>
         <thead><tr><th>参数</th><th>位置</th><th>说明</th></tr></thead>
         <tbody>
-          <tr><td><code>{domain}</code></td><td>路径，必填</td><td>裸域名，不带协议。也支持 <code>?domain=</code></td></tr>
+          <tr><td><code>{domain}</code></td><td>路径，必填</td><td>带不带协议都行：<code>github.com</code>、<code>https://github.com</code>、<code>//github.com</code> 等价，协议自动剥离</td></tr>
           <tr><td><code>larger</code></td><td>查询</td><td><code>true</code> 时用大尺寸（最高 256px）</td></tr>
           <tr><td><code>size</code></td><td>查询</td><td>指定目标尺寸，默认 64</td></tr>
           <tr><td><code>default-avatar</code></td><td>查询</td><td>找不到时 302 到该 URL，需 URL 编码</td></tr>
@@ -307,6 +307,8 @@ img.src = <span class="tok">`https://你的域名/${domain}?larger=true`</span>;
 
   function cleanDomain(raw) {
     var d = (raw || '').trim().toLowerCase();
+    if (!d) return null;
+    d = d.replace(/^\/\//, 'https://');
     d = d.replace(/^[a-z][a-z0-9+.-]*:\/\//, '');
     d = d.split(/[/?#]/)[0];
     return /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d) ? d : null;
@@ -317,7 +319,7 @@ img.src = <span class="tok">`https://你的域名/${domain}?larger=true`</span>;
     if (!domain) {
       img.removeAttribute('src');
       urlEl.textContent = '等待输入有效的域名…';
-      hintEl.textContent = '例如 github.com，不要带 https://';
+      hintEl.textContent = '带不带 http/https 都行，例如 github.com 或 https://github.com';
       return;
     }
     var path = '/' + domain + '?size=' + size;
@@ -326,7 +328,10 @@ img.src = <span class="tok">`https://你的域名/${domain}?larger=true`</span>;
       hintEl.textContent = '图标加载失败，可能是网络或源站限制';
     };
     img.onload = function () {
-      hintEl.textContent = '图片由同源 Worker 直接返回 · ' + size + 'px 目标尺寸';
+      var normalized = domain !== input.value.trim().toLowerCase()
+        ? '已自动识别域名 ' + domain + ' · '
+        : '';
+      hintEl.textContent = normalized + '图片由同源 Worker 直接返回 · ' + size + 'px 目标尺寸';
     };
     urlEl.textContent = path;
   }

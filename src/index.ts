@@ -25,15 +25,36 @@ import {
 } from './cache';
 
 function parseOptions(url: URL, env: Env): FaviconOptions | null {
-  const segments = url.pathname.split('/').filter(Boolean);
-  const domainInput = segments.length
-    ? decodeURIComponent(segments[0])
-    : url.searchParams.get('domain') ?? url.searchParams.get('url');
+  // 先把整段路径解码：协议里的 // 不能再被 split('/') 切碎
+  let rawPath: string;
+  try {
+    rawPath = decodeURIComponent(url.pathname);
+  } catch {
+    rawPath = url.pathname;
+  }
+  rawPath = rawPath.replace(/^\/+/, '');
+
+  let domainInput: string | null = null;
+  let pathSize: string | null = null;
+
+  // 带协议的整体输入：/https://github.com 或 /https://github.com/64
+  const withScheme = rawPath.match(/^([a-z][a-z0-9+.-]*:\/\/[^/?#]+)(?:\/(\d+))?(?:\/.*)?$/i);
+  if (withScheme) {
+    domainInput = withScheme[1];
+    pathSize = withScheme[2] ?? null;
+  } else {
+    const segments = rawPath.split('/').filter(Boolean);
+    domainInput = segments.length
+      ? segments[0]
+      : url.searchParams.get('domain') ?? url.searchParams.get('url');
+    pathSize = segments[1] ?? null;
+  }
+
   const domain = normalizeDomain(domainInput);
   if (!domain) return null;
 
   const larger = isTruthy(url.searchParams.get('larger'));
-  const size = parseSize(segments[1] ?? null) || parseSize(url.searchParams.get('size')) || (larger ? 256 : 64);
+  const size = parseSize(pathSize) || parseSize(url.searchParams.get('size')) || (larger ? 256 : 64);
   const avatar = url.searchParams.get('default-avatar');
   const defaultAvatar = avatar && isPublicHttpUrl(avatar) ? avatar : null;
   const format = url.searchParams.get('format') === 'json' ? 'json' : 'image';
