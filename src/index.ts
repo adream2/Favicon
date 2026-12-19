@@ -9,6 +9,7 @@ import {
   numericEnv,
   parseSize,
   placeholderSvg,
+  svgHeaders,
   toBase64,
 } from './utils';
 import { discover } from './discover';
@@ -129,6 +130,7 @@ function handleFailure(
     headers: {
       'Content-Type': 'image/svg+xml; charset=utf-8',
       ...corsHeaders(env),
+      ...svgHeaders(),
       'Cache-Control': `public, max-age=${ttl}, stale-while-revalidate=86400`,
       'X-Favicon-Source': 'placeholder',
     },
@@ -154,7 +156,7 @@ export default {
     if (url.pathname === '/favicon.ico') {
       return new Response(placeholderSvg('f'), {
         status: 200,
-        headers: { 'Content-Type': 'image/svg+xml', ...corsHeaders(env) },
+        headers: { 'Content-Type': 'image/svg+xml', ...corsHeaders(env), ...svgHeaders() },
       });
     }
 
@@ -163,7 +165,7 @@ export default {
       return json({ error: 'Invalid or missing domain' }, 400, env);
     }
 
-    const key = cacheKey(opts.domain, opts.larger);
+    const key = cacheKey(opts.domain, opts);
     if (!opts.nocache) {
       const hit = await readCache(key);
       if (hit) return hit;
@@ -215,6 +217,7 @@ export default {
         headers: {
           'Content-Type': icon.contentType,
           ...corsHeaders(env),
+          ...(icon.contentType === 'image/svg+xml' ? svgHeaders() : {}),
           'Cache-Control': `public, max-age=${ttl}, stale-while-revalidate=86400`,
           'X-Favicon-Source': icon.source,
           'X-Favicon-Url': icon.iconUrl,

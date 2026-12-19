@@ -93,10 +93,14 @@ curl "https://your-worker.example.com/github.com?b64=true"
 - 域名必须匹配标准 FQDN 正则，拒绝 IP 字面量、端口、userinfo、`.local` / `.internal` 等后缀
 - 所有出站请求（含每一跳重定向）重新校验目标 URL，只放行 http(s) 标准端口
 - 拒绝所有 IP 字面量主机，规避 DNS rebinding 与内网探测
-- HTML 上限 256KB，图标上限 2MB，整体超时默认 8 秒
+- HTML 上限 256KB，图标上限 2MB，目标尺寸上限 512，整体超时默认 8 秒
 - 用 magic bytes 判定图片类型，拒绝把 HTML 错误页或 1×1 像素图当图标返回
 - data URI 仅接受 `image/*` 白名单类型，解码后用 magic bytes 复核；`data:text/html` 等非图片类型直接丢弃
-- `X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`
+- 缓存键包含全部影响响应体的参数变体，避免 `format` / `b64` / 失败模式之间串味
+- 所有 SVG 响应带 sandbox CSP，阻止源站 SVG 夹带的脚本执行
+- `X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`；前端页面见 `public/_headers`
+
+完整审查与风险接受说明见 [SECURITY.md](./SECURITY.md)。
 
 ## 环境变量
 
@@ -130,8 +134,10 @@ src/
 public/
   index.html    前端演示页
   favicon.svg   站点图标
+  _headers      静态页面安全响应头
 test/
-  worker.test.mjs  逻辑测试（mock 出站请求）
+  worker.test.mjs     逻辑测试（mock 出站请求）
+  security.test.mjs   安全回归测试
 ```
 
 ## 测试
@@ -141,7 +147,7 @@ npm run typecheck
 npm test
 ```
 
-`npm test` 用 mock 出站请求覆盖发现链、manifest 解析、data URI（base64 / URL-encoded）、b64 输出、三种失败模式、缓存命中、SSRF 拦截等 13 个场景，不依赖外网。
+`npm test` 用 mock 出站请求覆盖 25 个场景：发现链、manifest 解析、data URI（base64 / URL-encoded）、b64 输出、三种失败模式、缓存命中、SSRF 拦截、缓存隔离、SVG CSP 等，不依赖外网。
 
 调研对比见 [RESEARCH.md](./RESEARCH.md)。
 

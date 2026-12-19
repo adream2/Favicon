@@ -13,6 +13,17 @@ export function corsHeaders(env?: Env): Record<string, string> {
   };
 }
 
+/**
+ * SVG 是活动内容：源站图标可能夹带 <script>/<foreignObject>/外部引用。
+ * 作为 <img> 加载时浏览器本就不执行脚本，但直开 URL 或 <object> 嵌入会执行。
+ * 统一加 sandbox CSP，把 SVG 降级为纯静态图像，同时允许内联样式保证兼容。
+ */
+export const SVG_CSP = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+
+export function svgHeaders(): Record<string, string> {
+  return { 'Content-Security-Policy': SVG_CSP };
+}
+
 export function json(data: unknown, status = 200, env?: Env): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -24,9 +35,12 @@ export function isTruthy(value: string | null): boolean {
   return value === 'true' || value === '1' || value === 'yes';
 }
 
+/** 目标尺寸上限 512：与 favicon.im 的 larger 上限一致，防止参数放大与 URL 膨胀 */
+export const MAX_SIZE = 512;
+
 export function parseSize(value: string | null): number {
   const n = Number.parseInt(value ?? '', 10);
-  if (!Number.isFinite(n) || n <= 0) return 0;
+  if (!Number.isFinite(n) || n <= 0 || n > MAX_SIZE) return 0;
   return n;
 }
 
