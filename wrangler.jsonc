@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cf-favicon",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "CACHE_TTL_SUCCESS": "604800",
+    "CACHE_TTL_PLACEHOLDER": "3600",
+    "UPSTREAM_TIMEOUT_MS": "5000",
+    "MAX_HTML_BYTES": "262144",
+    "MAX_ICON_BYTES": "2097152"
+  }
+
+  // 可选：需要跨地域持久化发现结果时取消注释，并填入 KV 命名空间 ID
+  // "kv_namespaces": [
+  //   { "binding": "FAVICON_CACHE", "id": "YOUR_KV_NAMESPACE_ID" }
+  // ]
+}
